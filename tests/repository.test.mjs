@@ -5,7 +5,7 @@ test('create and validate local example',async()=>{const repo=createDemoReposito
 test('HTML escaped before rendering user input',()=>{assert.equal(escapeHtml('<script>"&'), '&lt;script&gt;&quot;&amp;');});
 import {modules,resolveRoute,isModuleAllowed,navigationSections} from '../interno/modules.js';
 import {readFlyerSection,flyerTabsMarkup} from '../interno/encartes/navigation.js';
-test('all module routes load and have render functions',async()=>{assert.deepEqual(Object.keys(modules),['inicio','cadastros','devolucoes','cotacao','hortifruti','acougue','galeria','encartes','promocoes','tabela-precos','calendario','configuracoes']);for(const [route,module] of Object.entries(modules)){assert.equal(resolveRoute('#'+route),route);assert.equal(typeof(await module.load()).render,'function');}});
+test('all module routes load and have render functions',async()=>{assert.deepEqual(Object.keys(modules),['inicio','cadastros','devolucoes','cotacao','hortifruti','acougue','galeria','encartes','promocoes','tabela-precos','escala','calendario','configuracoes']);for(const [route,module] of Object.entries(modules)){assert.equal(resolveRoute('#'+route),route);assert.equal(typeof(await module.load()).render,'function');}});
 test('unknown and inherited-property routes fall back safely',()=>{for(const hash of ['','#unknown','#toString','#__proto__','#constructor'])assert.equal(resolveRoute(hash),'inicio');});
 test('gallery inherits flyer permission and loses access when that permission is revoked',()=>{
   for(const route of ['galeria','encartes']){

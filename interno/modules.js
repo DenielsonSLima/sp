@@ -3,6 +3,7 @@ export const modules = {
   cadastros: {
     label: 'Cadastros',
     children: {
+      funcionarios: { label: 'Funcionários', permission: 'escala', load: () => import('./cadastros/funcionarios/index.js') },
       parceiros: { label: 'Parceiros', load: () => import('./cadastros/parceiros/index.js') },
       produtos: { label: 'Produtos', load: () => import('./cadastros/produtos/index.js') },
       categorias: { label: 'Categorias', load: () => import('./cadastros/categorias/index.js') },
@@ -21,6 +22,7 @@ export const modules = {
   encartes: { label: 'Encartes', isNew: true, load: () => import('./encartes/index.js') },
   promocoes: { label: 'Promoções', isNew: true, load: () => import('./promocoes/index.js') },
   'tabela-precos': { label: 'Tab. de Preços', load: () => import('./tabela-precos/index.js') },
+  escala: { label: 'Escala', load: () => import('./escala/index.js') },
   calendario: { label: 'Calendário', load: () => import('./calendario/index.js') },
   configuracoes: { label: 'Configurações', load: () => import('./configuracoes/index.js') },
 };
@@ -29,7 +31,7 @@ export const navigationSections = [
   { id: 'home', label: null, items: ['inicio', 'cadastros'] },
   { id: 'operation', label: 'Operação', items: ['cotacao', 'hortifruti', 'acougue', 'devolucoes'] },
   { id: 'offers', label: 'Ofertas e divulgação', items: ['calendario', 'promocoes', 'tabela-precos', 'galeria', 'encartes'] },
-  { id: 'administration', label: 'Administração', items: ['configuracoes'] },
+  { id: 'administration', label: 'Administração', items: ['escala', 'configuracoes'] },
 ];
 // The gallery and flyer generator share the existing authorization domain.
 export function isModuleAllowed(slug, allowed) {
@@ -45,3 +47,8 @@ export const resolveRoute = (hash) => {
 
 export const resolveCadastro = (hash) =>
   Object.hasOwn(modules.cadastros.children, hash.split('/')[1]) ? hash.split('/')[1] : 'produtos';
+
+export const isCadastroAllowed = (slug, allowed) => {
+  const child = modules.cadastros.children[slug];
+  return Boolean(child && (!child.permission || allowed == null || allowed.includes(child.permission)));
+};

@@ -1,0 +1,38 @@
+.staff-search { display: grid; gap: .4rem; margin: 0 0 1rem; max-width: 22rem; }
+.staff-toolbar { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem 1rem; }
+.staff-toolbar label { display: grid; gap: .35rem; }
+.staff-toolbar .staff-week { margin: 0 auto .55rem 0; font-weight: 700; }
+.staff-note { margin: 1rem 0; }
+.staff-form fieldset { min-width: 0; border: 0; margin: 0; padding: 0; }
+.staff-groups { display: grid; gap: 1rem; }
+.staff-sector { min-width: 0; }
+.staff-sector-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .5rem; margin-bottom: .75rem; }
+.staff-sector-head h2, .staff-alerts h2 { margin: 0; }
+.staff-sector-head label { display: flex; align-items: center; gap: .5rem; }
+.staff-sector-head input { width: 4.75rem; }
+.staff-table-scroll { overflow-x: auto; }
+.staff-table { width: 100%; border-collapse: collapse; min-width: 51rem; }
+.staff-table th, .staff-table td { padding: .4rem .35rem; border-bottom: 1px solid var(--line, #ddd); text-align: left; }
+.staff-table th small { display: block; font-weight: 400; }
+.staff-table th:first-child { min-width: 9rem; }
+.staff-table select { width: 100%; min-height: 44px; padding-inline: .35rem; font-size: 1rem; }
+.staff-save, .staff-alerts { margin-top: 1rem; }
+.staff-alerts li + li { margin-top: .35rem; }
+.staff-toolbar button[hidden], .staff-save[hidden] { display: none; }
+.staff-toolbar .staff-day-picker { display: none; }
+@media (max-width: 640px) {
+  .staff-toolbar { align-items: stretch; }
+  .staff-toolbar .staff-day-picker { display: grid; }
+  .staff-table { min-width: 0; }
+  .staff-table th:first-child { min-width: 0; overflow-wrap: anywhere; }
+  .staff-table [data-column] { display: none; }
+  .staff-groups[data-mobile-day="0"] [data-column="0"] { display: table-cell; }
+  .staff-groups[data-mobile-day="1"] [data-column="1"] { display: table-cell; }
+  .staff-groups[data-mobile-day="2"] [data-column="2"] { display: table-cell; }
+  .staff-groups[data-mobile-day="3"] [data-column="3"] { display: table-cell; }
+  .staff-groups[data-mobile-day="4"] [data-column="4"] { display: table-cell; }
+  .staff-groups[data-mobile-day="5"] [data-column="5"] { display: table-cell; }
+  .staff-groups[data-mobile-day="6"] [data-column="6"] { display: table-cell; }
+  .staff-toolbar label, .staff-toolbar button { width: 100%; }
+  .staff-toolbar .staff-week { width: 100%; margin: 0; }
+}

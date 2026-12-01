@@ -434,7 +434,7 @@ export function installCustomSelects(root = document.body) {
         tracked.delete(select);
       }
     }
-    for (const select of root.querySelectorAll('select')) {
+    for (const select of root.querySelectorAll('select:not([data-native-select])')) {
       if (!tracked.has(select)) tracked.set(select, enhanceSelect(select));
     }
     for (const api of tracked.values()) api.refresh();

@@ -1,5 +1,7 @@
 export const resources = Object.freeze([
   'units',
+  'employees',
+  'staff_schedules',
   'partners',
   'products',
   'profiles',

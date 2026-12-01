@@ -2,7 +2,7 @@ import { confirmLogout } from '../shared/components/logout-confirmation/index.js
 import { logo, escapeHtml } from '../shared/ui.js';
 import { getDataContext, subscribeConnection } from '../shared/data/api.js';
 import { icon } from '../shared/icons.js';
-import { modules, navigationSections, resolveRoute, resolveCadastro, isModuleAllowed } from './modules.js';
+import { modules, navigationSections, resolveRoute, resolveCadastro, isModuleAllowed, isCadastroAllowed } from './modules.js';
 import { createRouteNavigation } from './route-navigation.js';
 const routeNavigation = createRouteNavigation();
 let cadastrosOpen = false;
@@ -41,6 +41,7 @@ const renderNavigationItem = (slug, key, child) => {
     ? `<div class="nav-group"><button aria-label="${m.label}" title="${m.label}" class="nav-item nav-group-toggle ${key === slug ? 'active' : ''}" aria-expanded="${cadastrosOpen}" aria-controls="cadastros-subnav">${icon(slug)}<span>${m.label}</span><span class="nav-chevron" aria-hidden="true">⌄</span></button><div id="cadastros-subnav" class="nav-children" ${cadastrosOpen ? '' : 'hidden'}>${Object.entries(
         m.children,
       )
+        .filter(([sub]) => isCadastroAllowed(sub, getDataContext()?.company?.modules))
         .map(
           ([sub, c]) =>
             `<a href="#cadastros/${sub}" class="nav-child ${key === slug && child === sub ? 'active' : ''}" ${key === slug && child === sub ? 'aria-current="page"' : ''}>${c.label}</a>`,
@@ -68,7 +69,8 @@ export async function renderShell(root, onExit) {
   if (key === 'cadastros') cadastrosOpen = true;
   const activeModule = key === 'cadastros' ? modules.cadastros.children[child] : modules[key];
   const context = getDataContext();
-  const route = { href: location.hash, activeModule, allowed: isModuleAllowed(key, context?.company?.modules) };
+  const route = { href: location.hash, activeModule, allowed: isModuleAllowed(key, context?.company?.modules) &&
+    (key !== 'cadastros' || isCadastroAllowed(child, context?.company?.modules)) };
   const identity = JSON.stringify([context?.companyId, context?.user?.id, context?.company, context?.user?.email]);
   if (mountedShell?.root === root && mountedShell.identity === identity && root.querySelector('.workspace')) {
     mountedShell.closeDrawer();
