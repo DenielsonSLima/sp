@@ -1,39 +1,46 @@
 import { escapeHtml } from '../../shared/ui.js';
 import { employeeSectors } from '../cadastros/funcionarios/queries.js';
 import { addDays, dayLabel, hours, weekdays } from './dates.js';
+import { displayDuration, oldShift, ruleFor } from './rules.js';
 
-const shiftOptions = Object.freeze({
-  unset: 'A definir', open: '7h às 15h', middle: '9h às 17h', close: '11h às 19h', off: 'Folga',
-});
-const rowMarkup = (row, week) => `<tr><th scope="row">${escapeHtml(row.name)}</th>
-  ${row.days.map((value, day) => `<td data-column="${day}"><select data-native-select data-worker="${escapeHtml(row.employeeId)}" data-day="${day}"
-    aria-label="${escapeHtml(row.name)}, ${weekdays[day]}, ${dayLabel(addDays(week, day))}">
-    ${Object.entries(shiftOptions).map(([key, label]) => `<option value="${key}" ${key === value ? 'selected' : ''}>${label}</option>`).join('')}
-  </select></td>`).join('')}</tr>`;
+const shiftLabel = (shift) => shift ? `${hours(shift.start)} às ${hours(shift.end)}` : 'Folga';
+export const normalizeDays = (row) => row.days.map((shift) => typeof shift === 'string' ? oldShift(shift) : shift);
 
-const groupMarkup = (sector, rows, week, minimum) => `<section class="card staff-sector">
-  <div class="staff-sector-head"><h2>${escapeHtml(sector)}</h2>
-    <label>Mínimo por horário <input name="minimum" data-sector="${escapeHtml(sector)}" type="number"
-      min="0" max="20" step="1" required value="${escapeHtml(String(minimum))}"></label></div>
-  ${rows.length ? `<div class="staff-table-scroll" role="region" tabindex="0" aria-label="Escala: ${escapeHtml(sector)}">
-    <table class="staff-table"><thead><tr><th scope="col">Funcionário</th>
-      ${weekdays.map((d, i) => `<th scope="col" data-column="${i}">${d}<small>${dayLabel(addDays(week, i))}</small></th>`).join('')}
-    </tr></thead><tbody>${rows.map((row) => rowMarkup(row, week)).join('')}</tbody></table></div>`
-    : '<p>Nenhum funcionário nesta semana para este setor.</p>'}
-</section>`;
+const rowMarkup = (row, week) => `<tr><th scope="row">${escapeHtml(row.name)}
+    ${Number.isInteger(row.minutes) ? `<small>${displayDuration(row.minutes)} de ${displayDuration(row.expectedMinutes)}</small>` : ''}</th>
+  ${normalizeDays(row).map((shift, day) => `<td data-column="${day}">
+    <button type="button" class="button secondary staff-shift ${shift ? '' : 'staff-off'}"
+      data-worker="${escapeHtml(row.employeeId)}" data-day="${day}"
+      aria-label="${escapeHtml(row.name)}, ${weekdays[day]}, ${dayLabel(addDays(week, day))}: ${shiftLabel(shift)}">
+      ${shiftLabel(shift)}
+      ${shift?.breakStart != null ? `<small>Pausa ${hours(shift.breakStart)}–${hours(shift.breakEnd)}</small>` : ''}
+    </button></td>`).join('')}</tr>`;
 
-export function scheduleGroups(rows, week, minimums) {
-  return employeeSectors.filter((sector) => rows.some((row) => row.sector === sector) || Object.hasOwn(minimums, sector))
-    .map((sector) => groupMarkup(sector, rows.filter((row) => row.sector === sector), week, minimums[sector] ?? 1)).join('');
+export function scheduleGroups(rows, week, rules) {
+  return employeeSectors.filter((sector) => rows.some((row) => row.sector === sector) || Object.hasOwn(rules?.sectors ?? {}, sector))
+    .map((sector) => {
+      const staff = rows.filter((row) => row.sector === sector);
+      const rule = ruleFor(rules, sector);
+      return `<section class="card staff-sector">
+      <div class="staff-sector-head"><h2>${escapeHtml(sector)}</h2>
+      <span>${displayDuration(rule.weeklyMinutes)} semanais · mínimo de ${rule.minimum} por horário</span></div>
+      ${staff.length ? `<div class="staff-table-scroll" role="region" tabindex="0" aria-label="Escala: ${escapeHtml(sector)}">
+        <table class="staff-table"><thead><tr><th scope="col">Funcionário</th>
+          ${weekdays.map((d, i) => `<th scope="col" data-column="${i}">${d}<small>${dayLabel(addDays(week, i))}</small></th>`).join('')}
+        </tr></thead><tbody>${staff.map((row) => rowMarkup(row, week)).join('')}</tbody></table></div>`
+        : '<p>Nenhum funcionário neste setor nesta semana.</p>'}</section>`;
+    }).join('');
 }
 
 export function scheduleAlerts(record, week) {
-  if (!record) return '<p>Salve ou gere um rascunho para conferir se falta alguém.</p>';
-  const rows = record.alerts ?? [];
-  const review = record.assignments.filter(({ days }) => days.filter((code) => code === 'off').length !== 2 || days.includes('unset'));
-  const check = review.length ? `<p><strong>${review.length} pessoa(s) para revisar:</strong> faltam turnos ou a semana não tem 5 dias de trabalho e 2 de folga.</p>` : '';
-  if (!rows.length) return `${check}<p>A escala salva cobre o mínimo nos setores configurados, mesmo durante os intervalos.</p>`;
-  return `${check}<details ${rows.length <= 8 ? 'open' : ''}><summary><strong>${rows.length} horário(s) abaixo do mínimo</strong></summary>
+  const rows = record?.alerts ?? [];
+  const review = record?.assignments?.filter((a) => a.minutes !== a.expectedMinutes || a.daysOff !== 2) ?? [];
+  const extended = record?.assignments?.some((a) => a.extendedDays > 0);
+  const counts = review.length ? `<p><strong>${review.length} pessoa(s) para revisar:</strong> confira a carga semanal ou os dois dias de folga.</p>` : '';
+  const caution = extended ? '<p>Há dias com mais de 8h trabalhadas. Confirme a jornada aplicável com o RH antes de usar.</p>' : '';
+  const list = rows.length ? `<details ${rows.length <= 8 ? 'open' : ''}><summary><strong>${rows.length} faixa(s) abaixo do mínimo</strong></summary>
     <ul>${rows.map((item) => `<li><strong>${escapeHtml(item.sector)}:</strong> ${weekdays[item.day]}, ${dayLabel(addDays(week, item.day))},
-      ${hours(item.from)} às ${hours(item.to)} · ${item.staffed} de ${item.minimum} pessoa(s).</li>`).join('')}</ul></details>`;
+      ${hours(item.from)} às ${hours(item.to)} · ${item.staffed} de ${item.minimum} pessoa(s).</li>`).join('')}</ul></details>`
+    : '<p>Nenhuma faixa abaixo do mínimo nos setores conferidos.</p>';
+  return `${list}${counts}${caution}`;
 }

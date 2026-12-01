@@ -36,3 +36,14 @@
   .staff-toolbar label, .staff-toolbar button { width: 100%; }
   .staff-toolbar .staff-week { width: 100%; margin: 0; }
 }
+.staff-shift { display: block; width: 100%; min-width: 7rem; min-height: 44px; text-align: left; font-weight: 600; }
+.staff-shift small { display: block; font-weight: normal; }
+.staff-off { color: var(--muted); }
+.staff-rule-fields, .staff-blocked { border: 0; padding: 0; min-width: 0; }
+.staff-rule-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: .75rem; }
+.staff-rule-grid label { display: grid; gap: .35rem; }
+.staff-blocked { display: flex; flex-wrap: wrap; gap: .6rem 1rem; margin: 1.2rem 0; }
+.staff-blocked legend { font-weight: 700; margin-bottom: .65rem; }
+.staff-settings label:has(> select) { display: grid; gap: .4rem; max-width: 24rem; }
+.staff-settings form { margin-top: 1rem; }
+@media (max-width: 640px) { .staff-shift { min-width: 0; } }

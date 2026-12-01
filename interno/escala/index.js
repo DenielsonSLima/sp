@@ -1,77 +1,71 @@
 import { heading } from '../../shared/ui.js';
+import { bindFormDialog } from '../../shared/form-dialog.js';
 import { loadWeek } from './queries.js';
 import { watchSchedule } from './realtime.js';
 import { scheduleService } from './services.js';
 import { addDays, dayLabel, monday, weekdays } from './dates.js';
-import { scheduleAlerts, scheduleGroups } from './view.js';
-
-const newRow = ({ id, name, sector }) => ({ employeeId: id, name, sector, days: Array(7).fill('unset') });
+import { normalizeDays, scheduleAlerts, scheduleGroups } from './view.js';
+import { parseTime, ruleFor, timeValue } from './rules.js';
+import { renderRuleSettings } from './settings.js';
 
 export async function render(root) {
-  let week = monday(), record, employees, rows, minimums, dirty = false, busy = false, generation = 0;
-  [employees, record] = await loadWeek(week);
+  if (location.hash.split(/[?]/)[0] === '#escala/configurar') return renderRuleSettings(root);
+  let week = monday(), state = await loadWeek(week);
   if (!root.isConnected) return;
-  root.innerHTML = `${heading('ADMINISTRAÇÃO', 'Escala', 'Monte a semana por setor. Os horários aparecem por extenso, e o sistema avisa quando falta alguém.')}
+  root.innerHTML = `<div class="page-heading-actions">
+    ${heading('ADMINISTRAÇÃO', 'Escala', 'A semana aparece pronta para revisar. Clique em um horário para ajustar.')}
+    <a class="button secondary" href="#escala/configurar">Configurar escala</a></div>
     <section class="card staff-toolbar">
       <label>Escolha um dia da semana<input type="date" name="week" value="${week}"></label>
       <p class="staff-week"></p>
       <label class="staff-day-picker">Dia para visualizar<select name="day" data-native-select>
         ${weekdays.map((day, i) => `<option value="${i}">${day}</option>`).join('')}
       </select></label>
-      <button type="button" class="button secondary staff-generate">Gerar rascunho 5×2</button>
-      <button type="button" class="button secondary staff-sync">Incluir novos funcionários</button>
     </section>
-    <p class="staff-note">Neste modelo, a loja funciona das 7h às 19h, todos os dias. Pausas:
-      11h30–12h30 no turno das 7h, 13h–14h no das 9h e 14h–15h no das 11h.</p>
     <p role="status" class="catalog-status staff-status"></p>
-    <form class="staff-form">
-      <fieldset><div class="staff-groups" data-mobile-day="0"></div>
-      <button type="submit" class="button primary staff-save">Salvar e conferir horários</button></fieldset>
-    </form>
-    <section class="card staff-alerts" aria-label="Cobertura da escala"><h2>Onde falta gente?</h2><div></div></section>`;
+    <div class="staff-groups" data-mobile-day="0"></div>
+    <button type="button" class="button primary staff-save">Salvar e conferir horários</button>
+    <section class="card staff-alerts" aria-label="Cobertura da escala"><h2>Conferência da semana</h2><div></div></section>
+    <form class="catalog-form" hidden>
+      <p class="staff-edit-person"></p>
+      <label><input type="checkbox" name="dayOff"> Folga</label>
+      <fieldset class="staff-rule-fields"><div class="staff-rule-grid">
+        <label>Entrada<input required type="time" name="start"></label>
+        <label>Saída<input required type="time" name="end"></label>
+        <label>Início da pausa<input type="time" name="breakStart"></label>
+        <label>Fim da pausa<input type="time" name="breakEnd"></label>
+      </div></fieldset>
+      <button class="button primary" type="submit">Aplicar ajuste</button>
+    </form>`;
   const query = (selector) => root.querySelector(selector);
-  const date = query('[name=week]');
-  query('[name=day]').onchange = (event) => {
-    query('.staff-groups').dataset.mobileDay = event.target.value;
-  };
-  const status = query('[role=status]');
-  const form = query('form');
-  const genButton = query('.staff-generate');
-  const syncButton = query('.staff-sync');
-  const active = () => employees.filter((person) => person.active);
-  const missing = () => active().filter((person) => !rows.some((row) => row.employeeId === person.id));
-  const reviewControls = () => {
-    date.disabled = busy;
-    form.querySelector('fieldset').disabled = busy;
-    genButton.hidden = Boolean(record);
-    genButton.disabled = busy || !active().length || dirty;
-    syncButton.hidden = !record || !missing().length;
-    syncButton.disabled = busy;
-    query('.staff-save').hidden = !rows.length;
-  };
-  const draw = () => {
+  const date = query('[name=week]'), status = query('[role=status]'), saveButton = query('.staff-save');
+  const groups = query('.staff-groups'), form = query('form');
+  const modal = bindFormDialog(form, { host: root, title: 'Ajustar dia' });
+  let rows, dirty = false, busy = false, version = 0, editing;
+  query('[name=day]').onchange = ({ target }) => { groups.dataset.mobileDay = target.value; };
+
+  function draw() {
     date.value = week;
     query('.staff-week').textContent = `De ${dayLabel(week)} a ${dayLabel(addDays(week, 6))}`;
-    query('.staff-groups').innerHTML = rows.length
-      ? scheduleGroups(rows, week, minimums)
+    groups.innerHTML = rows.length
+      ? scheduleGroups(rows, week, state.draft.rules)
       : '<p class="card">Cadastre um funcionário ativo em Cadastros → Funcionários para começar.</p>';
-    query('.staff-alerts > div').innerHTML = scheduleAlerts(record, week);
-    reviewControls();
-  };
-  function apply(items, saved) {
-    employees = items;
-    record = saved;
-    rows = saved ? structuredClone(saved.assignments) : active().map(newRow);
-    minimums = { ...saved?.minimums };
+    query('.staff-alerts > div').innerHTML = rows.length ? scheduleAlerts(state.draft, week) : '';
+    saveButton.hidden = !rows.length;
+  }
+  function apply(result) {
+    state = result;
+    rows = result.draft.assignments.map((row) => ({ ...row, days: normalizeDays(row) }));
     dirty = false;
+    status.textContent = !result.record && rows.length
+      ? 'Sugestão automática • ainda não salva. Confira e ajuste antes de usar.'
+      : '';
     draw();
   }
-  async function navigate(weekToLoad) {
-    const current = ++generation;
-    const result = await loadWeek(weekToLoad);
-    if (!root.isConnected || current !== generation) return;
-    week = weekToLoad;
-    apply(...result);
+  function setBusy(value) {
+    busy = value;
+    date.disabled = saveButton.disabled = value;
+    groups.inert = value;
   }
   date.onchange = async () => {
     const next = date.value && monday(date.value);
@@ -79,80 +73,86 @@ export async function render(root) {
       date.value = week;
       return;
     }
-    busy = true;
-    status.textContent = 'Carregando a semana…';
-    reviewControls();
+    ++version;
+    setBusy(true);
     try {
-      await navigate(next);
-      status.textContent = '';
+      const result = await loadWeek(next);
+      if (!root.isConnected) return;
+      week = next;
+      apply(result);
     } catch (error) {
       date.value = week;
       status.textContent = error.message;
-    } finally {
-      busy = false;
-      reviewControls();
-    }
+    } finally { setBusy(false); }
   };
-  function markDirty() {
+  groups.onclick = (event) => {
+    const target = event.target.closest('[data-worker]');
+    if (!target) return;
+    const row = rows.find((item) => item.employeeId === target.dataset.worker);
+    if (!row) return;
+    const day = Number(target.dataset.day);
+    const shift = row.days[day];
+    const rule = ruleFor(state.draft.rules, row.sector);
+    editing = { row, day, rule };
+    query('.staff-edit-person').textContent = `${row.name} · ${weekdays[day]}, ${dayLabel(addDays(week, day))}`;
+    form.elements.dayOff.disabled = rule.blockedDays.includes(day);
+    form.elements.dayOff.checked = !shift && !form.elements.dayOff.disabled;
+    for (const field of ['start', 'end', 'breakStart', 'breakEnd']) form.elements[field].value = timeValue(shift?.[field]);
+    form.querySelector('fieldset').disabled = form.elements.dayOff.checked;
+    modal.open();
+  };
+  form.elements.dayOff.onchange = () => { form.querySelector('fieldset').disabled = form.elements.dayOff.checked; };
+  form.onsubmit = (event) => {
+    event.preventDefault();
+    const { row, day, rule } = editing;
+    const shift = form.elements.dayOff.checked ? null
+      : Object.fromEntries(['start','end','breakStart','breakEnd'].map((name) => [name, parseTime(form.elements[name].value)]));
+    if (shift) {
+      const open = day === 6 ? rule.sundayOpen : rule.weekdayOpen;
+      const close = day === 6 ? rule.sundayClose : rule.weekdayClose;
+      if (shift.start < open || shift.end > close || shift.end <= shift.start) {
+        modal.error('O turno deve caber no horário de funcionamento do setor.');
+        return;
+      }
+      if ((shift.breakStart === null) !== (shift.breakEnd === null)
+        || (shift.breakStart !== null && !(shift.start < shift.breakStart && shift.breakStart < shift.breakEnd && shift.breakEnd < shift.end))) {
+        modal.error('Informe os dois horários da pausa, dentro do turno, ou deixe ambos em branco.');
+        return;
+      }
+    }
+    row.days[day] = shift;
+    row.minutes = row.days.reduce((sum, shift) => sum + (shift ? shift.end - shift.start - (shift.breakEnd - shift.breakStart) : 0), 0);
     dirty = true;
-    status.textContent = 'Ajustes não salvos. Salve para atualizar a conferência de horários.';
-    reviewControls();
-  }
-  form.addEventListener('input', ({ target }) => {
-    if (target.matches('[data-worker]')) {
-      const row = rows.find((entry) => entry.employeeId === target.dataset.worker);
-      if (!row) return;
-      row.days[Number(target.dataset.day)] = target.value;
-      markDirty();
-    }
-    if (target.matches('[data-sector]')) {
-      minimums[target.dataset.sector] = target.valueAsNumber;
-      markDirty();
-    }
-  });
-  syncButton.onclick = () => {
-    rows.push(...missing().map(newRow));
+    modal.close();
     draw();
-    markDirty();
+    groups.querySelector(`[data-worker="${CSS.escape(row.employeeId)}"][data-day="${day}"]`)?.focus();
+    status.textContent = 'Ajustes não salvos. Salve para recalcular a conferência de horários.';
   };
-  async function save(generate = false) {
-    if (busy || !rows.length || !form.reportValidity()) return;
-    busy = true;
-    ++generation;
-    reviewControls();
-    status.textContent = generate ? 'Gerando rascunho…' : 'Salvando escala…';
+  saveButton.onclick = async () => {
+    if (busy || !rows.length) return;
+    ++version;
+    setBusy(true);
     try {
-      const saved = await scheduleService.save({
-        id: week, _version: record?._version, generate, minimums,
+      const record = await scheduleService.save({
+        id: week, _version: state.record?._version, rulesVersion: state.draft.rules?._version ?? null,
         assignments: rows.map(({ employeeId, days }) => ({ employeeId, days })),
       });
       if (!root.isConnected) return;
-      apply(employees, saved);
-      status.textContent = generate ? 'Rascunho gerado e salvo. Confira os horários e ajuste o que precisar.' : 'Escala salva. Veja a conferência de horários abaixo.';
+      apply({ ...state, record, draft: record });
+      status.textContent = 'Escala salva. Confira os avisos abaixo.';
     } catch (error) {
       status.textContent = error.message;
-    } finally {
-      busy = false;
-      reviewControls();
-    }
-  }
-  genButton.onclick = () => save(true);
-  form.onsubmit = (event) => {
-    event.preventDefault();
-    return save();
+    } finally { setBusy(false); }
   };
-  apply(employees, record);
+  apply(state);
   watchSchedule(root, async () => {
-    if (busy) return;
-    const current = generation;
+    if (busy || form.closest('dialog')?.open) return;
+    const current = version;
     const result = await loadWeek(week);
-    if (!root.isConnected || current !== generation || busy) return;
-    if (dirty) {
-      employees = result[0];
-      if (result[1]?._version !== record?._version) {
-        status.textContent = 'A escala mudou em outra sessão. Seus ajustes não foram descartados; recarregue antes de salvar.';
-      }
-      reviewControls();
-    } else apply(...result);
+    if (!root.isConnected || current !== version || busy || form.closest('dialog')?.open) return;
+    if (!dirty) apply(result);
+    else if (result.record?._version !== state.record?._version || result.draft.rules?._version !== state.draft.rules?._version) {
+      status.textContent = 'A escala mudou em outra sessão. Seus ajustes não foram apagados; recarregue antes de salvar.';
+    }
   });
 }

@@ -2,6 +2,7 @@ export const resources = Object.freeze([
   'units',
   'employees',
   'staff_schedules',
+  'staff_settings',
   'partners',
   'products',
   'profiles',

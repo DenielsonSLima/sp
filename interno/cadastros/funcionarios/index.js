@@ -1,3 +1,4 @@
+import { getDataContext } from '../../../shared/data/api.js';
 import { bindFormDialog } from '../../../shared/form-dialog.js';
 import { escapeHtml, heading } from '../../../shared/ui.js';
 import { icon } from '../../../shared/icons.js';
@@ -7,6 +8,7 @@ import { employeeService } from './services.js';
 import { watchEmployees } from './realtime.js';
 
 export async function render(root) {
+  const admin = ['owner', 'admin'].includes(getDataContext()?.company?.role);
   let employees = await loadEmployees();
   if (!root.isConnected) return;
   root.innerHTML = `<div class="page-heading-actions">
@@ -19,7 +21,9 @@ export async function render(root) {
         <label>Nome <input name="name" required maxlength="100" autocomplete="off"></label>
         <label>Setor <select name="sector" required><option value="">Selecione</option>
           ${employeeSectors.map((sector) => `<option>${escapeHtml(sector)}</option>`).join('')}</select></label>
-        <label>Função (opcional)<input name="job" maxlength="80" placeholder="Ex.: Operador de caixa"></label>
+        <label>Cargo ou categoria (opcional)<input name="job" maxlength="80" placeholder="Ex.: Operador de caixa"></label>
+        ${admin ? `<label>CPF (opcional)<input name="cpf" inputmode="numeric" maxlength="14" autocomplete="off" placeholder="000.000.000-00"></label>
+          <label>Data de assinatura da carteira (opcional)<input type="date" name="signedOn"></label>` : ''}
         <label>Situação<select name="active"><option value="true">Ativo</option><option value="false">Inativo</option></select></label>
       </div><button class="button primary" type="submit">Salvar funcionário</button>
     </form>`;
@@ -29,12 +33,26 @@ export async function render(root) {
   const list = root.querySelector('.catalog-grid');
   const modal = bindFormDialog(form, { host: root, title: 'Funcionário', resource: 'employees' });
   let editing = null;
-  const show = (employee = null) => {
+  let opening = 0;
+  const show = async (employee = null) => {
+    const ticket = ++opening;
+    let details;
+    try {
+      details = admin && employee ? await employeeService.details(employee.id) : {};
+    } catch (error) {
+      status.textContent = error.message;
+      return;
+    }
+    if (!root.isConnected || ticket !== opening) return;
     editing = employee;
     form.reset();
     form.elements.name.value = employee?.name ?? '';
     form.elements.sector.value = employee?.sector ?? '';
     form.elements.job.value = employee?.job ?? '';
+    if (admin) {
+      form.elements.cpf.value = details.cpf ?? '';
+      form.elements.signedOn.value = details.signedOn ?? '';
+    }
     form.elements.active.value = String(employee?.active ?? true);
     modal.open();
     form.elements.name.focus();
