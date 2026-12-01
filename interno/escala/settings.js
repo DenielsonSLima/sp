@@ -21,16 +21,21 @@ function ruleFields(rule) {
 }
 
 export async function renderRuleSettings(root) {
+  root.innerHTML = `<div class="page-heading-actions">${heading('ESCALA', 'Configurar escala', 'Defina o padrão da loja e ajuste os setores que trabalham diferente.')}
+    <a class="button secondary" href="#escala">Voltar à escala</a></div><div class="staff-rule-editor"></div>`;
+  return mountRuleEditor(root.querySelector('.staff-rule-editor'));
+}
+
+export async function mountRuleEditor(root, { companyOnly = false } = {}) {
   let existing = await scheduleService.settings();
   if (!root.isConnected) return;
   const fromRecord = (record) => structuredClone(record ?? { common: defaultRule, sectors: {} });
   let settings = fromRecord(existing), selected = '', dirty = false, busy = false;
-  root.innerHTML = `<div class="page-heading-actions">${heading('ESCALA', 'Configurar escala', 'Defina o padrão da loja. Ajuste só os setores que trabalham diferente.')}
-    <a class="button secondary" href="#escala">Voltar à escala</a></div>
-    <section class="card staff-settings">
-      <label>Configurar para <select name="sector" data-native-select>
+  root.innerHTML = `<section class="card staff-settings">
+      ${companyOnly ? '<h2>Horário e carga semanal da empresa</h2><p>Este é o padrão das novas escalas. Se um setor tem regras próprias, elas prevalecem.</p>' :
+      `<label>Configurar para <select name="sector" data-native-select>
         <option value="">Toda a loja</option>${employeeSectors.map((s) => `<option>${escapeHtml(s)}</option>`).join('')}
-      </select></label>
+      </select></label>`}
       <form><div class="staff-settings-body"></div><button type="submit" class="button primary">Salvar regras</button></form>
       <p role="status" aria-live="polite"></p>
     </section>`;
@@ -55,10 +60,11 @@ export async function renderRuleSettings(root) {
       weeklyMinutes: Number(fields.get('weeklyHours')) * 60 + Number(fields.get('extraMinutes')),
       blockedDays: fields.getAll('blockedDays').map(Number), minimum: Number(fields.get('minimum')),
     };
-    if (selected) settings.sectors[selected] = value;
+    if (selected) settings.sectors[selected] = Object.fromEntries(Object.entries(value)
+      .filter(([key, setting]) => JSON.stringify(setting) !== JSON.stringify(settings.common[key])));
     else settings.common = value;
   }
-  chooser.onchange = () => {
+  if (chooser) chooser.onchange = () => {
     if (!form.reportValidity()) { chooser.value = selected; return; }
     collect();
     selected = chooser.value;
@@ -67,7 +73,7 @@ export async function renderRuleSettings(root) {
   form.oninput = () => { dirty = true; status.textContent = 'Alterações ainda não salvas.'; };
   form.onchange = (event) => {
     if (event.target.name === 'custom') {
-      if (event.target.checked) settings.sectors[selected] = ruleFor(settings, '');
+      if (event.target.checked) settings.sectors[selected] = {};
       else delete settings.sectors[selected];
       draw();
     }
@@ -78,7 +84,8 @@ export async function renderRuleSettings(root) {
     collect();
     busy = true;
     const btn = form.querySelector('[type=submit]');
-    btn.disabled = chooser.disabled = true;
+    btn.disabled = true;
+    if (chooser) chooser.disabled = true;
     try {
       const saved = await scheduleService.saveSettings({ common: settings.common, sectors: settings.sectors, _version: existing?._version });
       if (!root.isConnected) return;
@@ -91,7 +98,8 @@ export async function renderRuleSettings(root) {
       status.textContent = error.message;
     } finally {
       busy = false;
-      btn.disabled = chooser.disabled = false;
+      btn.disabled = false;
+      if (chooser) chooser.disabled = false;
     }
   };
   draw();

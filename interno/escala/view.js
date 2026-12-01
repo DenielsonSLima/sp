@@ -16,8 +16,8 @@ const rowMarkup = (row, week) => `<tr><th scope="row">${escapeHtml(row.name)}
       ${shift?.breakStart != null ? `<small>Pausa ${hours(shift.breakStart)}–${hours(shift.breakEnd)}</small>` : ''}
     </button></td>`).join('')}</tr>`;
 
-export function scheduleGroups(rows, week, rules) {
-  return employeeSectors.filter((sector) => rows.some((row) => row.sector === sector) || Object.hasOwn(rules?.sectors ?? {}, sector))
+export function scheduleGroups(rows, week, rules, filter = '') {
+  return employeeSectors.filter((sector) => filter ? sector === filter : rows.some((row) => row.sector === sector) || Object.hasOwn(rules?.sectors ?? {}, sector))
     .map((sector) => {
       const staff = rows.filter((row) => row.sector === sector);
       const rule = ruleFor(rules, sector);
@@ -32,10 +32,11 @@ export function scheduleGroups(rows, week, rules) {
     }).join('');
 }
 
-export function scheduleAlerts(record, week) {
-  const rows = record?.alerts ?? [];
-  const review = record?.assignments?.filter((a) => a.minutes !== a.expectedMinutes || a.daysOff !== 2) ?? [];
-  const extended = record?.assignments?.some((a) => a.extendedDays > 0);
+export function scheduleAlerts(record, week, filter = '') {
+  const rows = (record?.alerts ?? []).filter((row) => !filter || row.sector === filter);
+  const assignments = (record?.assignments ?? []).filter((row) => !filter || row.sector === filter);
+  const review = assignments.filter((a) => a.minutes !== a.expectedMinutes || a.daysOff !== 2);
+  const extended = assignments.some((a) => a.extendedDays > 0);
   const counts = review.length ? `<p><strong>${review.length} pessoa(s) para revisar:</strong> confira a carga semanal ou os dois dias de folga.</p>` : '';
   const caution = extended ? '<p>Há dias com mais de 8h trabalhadas. Confirme a jornada aplicável com o RH antes de usar.</p>' : '';
   const list = rows.length ? `<details ${rows.length <= 8 ? 'open' : ''}><summary><strong>${rows.length} faixa(s) abaixo do mínimo</strong></summary>

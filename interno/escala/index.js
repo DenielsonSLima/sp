@@ -1,28 +1,50 @@
-import { heading } from '../../shared/ui.js';
+import { getDataContext } from '../../shared/data/api.js';
+import { employeeSectors } from '../cadastros/funcionarios/queries.js';
+import { heading, escapeHtml } from '../../shared/ui.js';
 import { bindFormDialog } from '../../shared/form-dialog.js';
 import { loadWeek } from './queries.js';
 import { watchSchedule } from './realtime.js';
 import { scheduleService } from './services.js';
-import { addDays, dayLabel, monday, weekdays } from './dates.js';
+import { addDays, dayLabel, monday, today, weekdays } from './dates.js';
 import { normalizeDays, scheduleAlerts, scheduleGroups } from './view.js';
 import { parseTime, ruleFor, timeValue } from './rules.js';
 import { renderRuleSettings } from './settings.js';
+import { bindWeekRoster } from './roster.js';
+import { bindScheduleExport } from './export-actions.js';
 
 export async function render(root) {
   if (location.hash.split(/[?]/)[0] === '#escala/configurar') return renderRuleSettings(root);
-  let week = monday(), state = await loadWeek(week);
+  let reference = today(), week = monday(reference), state = await loadWeek(week);
+  const canEditRegistry = getDataContext()?.company?.modules?.includes('cadastros');
   if (!root.isConnected) return;
   root.innerHTML = `<div class="page-heading-actions">
     ${heading('ADMINISTRAÇÃO', 'Escala', 'A semana aparece pronta para revisar. Clique em um horário para ajustar.')}
     <a class="button secondary" href="#escala/configurar">Configurar escala</a></div>
     <section class="card staff-toolbar">
-      <label>Escolha um dia da semana<input type="date" name="week" value="${week}"></label>
+      <label>Escolha um dia da semana<input type="date" name="week" value="${reference}"></label>
       <p class="staff-week"></p>
       <label class="staff-day-picker">Dia para visualizar<select name="day" data-native-select>
         ${weekdays.map((day, i) => `<option value="${i}">${day}</option>`).join('')}
       </select></label>
     </section>
+    <div class="staff-controls">
+      <div class="module-tabs" role="group" aria-label="Visualização da escala">
+        <button type="button" data-view="general" aria-pressed="true">Geral</button>
+        <button type="button" data-view="sector" aria-pressed="false">Por setor</button>
+      </div>
+      <label class="staff-view-sector" hidden>Setor <select name="view-sector" data-native-select>
+        ${employeeSectors.map((item) => `<option>${escapeHtml(item)}</option>`).join('')}
+      </select></label>
+      <div class="staff-export"><label>Período do PDF<select name="pdf-period" data-native-select>
+        <option value="weekly">Semanal</option><option value="fortnight">Quinzenal</option><option value="monthly">Mensal</option>
+      </select></label><button class="button secondary staff-export-button" type="button">Exportar PDF</button></div>
+    </div>
     <p role="status" class="catalog-status staff-status"></p>
+    <section class="staff-roster"><details class="card"><summary>Gerenciar equipe da semana</summary>
+      <p>Inclua ou retire pessoas nesta escala. Isso não ativa nem desativa o cadastro.</p>
+      <div class="staff-roster-controls"><label>Funcionário para incluir<select name="candidate" data-native-select></select></label>
+      <button type="button" class="button secondary" data-include disabled>Incluir na semana</button></div>
+      <p role="status" aria-live="polite"></p><div class="staff-members"></div></details></section>
     <div class="staff-groups" data-mobile-day="0"></div>
     <button type="button" class="button primary staff-save">Salvar e conferir horários</button>
     <section class="card staff-alerts" aria-label="Cobertura da escala"><h2>Conferência da semana</h2><div></div></section>
@@ -41,22 +63,52 @@ export async function render(root) {
   const date = query('[name=week]'), status = query('[role=status]'), saveButton = query('.staff-save');
   const groups = query('.staff-groups'), form = query('form');
   const modal = bindFormDialog(form, { host: root, title: 'Ajustar dia' });
-  let rows, dirty = false, busy = false, version = 0, editing;
+  let rows, dirty = false, busy = false, version = 0, editing, currentView = 'general';
+  const sectorPicker = query('[name=view-sector]');
+  const currentSector = () => currentView === 'sector' ? sectorPicker.value : '';
+  const markEdited = () => {
+    dirty = true;
+    draw();
+    status.textContent = 'Ajustes não salvos. Salve para recalcular a conferência de horários.';
+  };
+  const roster = bindWeekRoster(query('.staff-roster'), {
+    getWeek: () => week, getRows: () => rows, markEdited,
+    editEmployee: (id) => {
+      if (!canEditRegistry) {
+        query('.staff-roster [role=status]').textContent = 'Para editar o cadastro, seu perfil também precisa de acesso a Cadastros.';
+        return;
+      }
+      if (dirty && !window.confirm('Ir ao cadastro sem salvar os ajustes desta semana?')) return;
+      location.hash = `#cadastros/funcionarios?editar=${encodeURIComponent(id)}`;
+    },
+  });
+  bindScheduleExport(root, { getReference: () => reference, getSector: currentSector, isDirty: () => dirty });
+  for (const button of root.querySelectorAll('[data-view]')) button.onclick = () => {
+    currentView = button.dataset.view;
+    for (const tab of root.querySelectorAll('[data-view]')) tab.setAttribute('aria-pressed', String(tab === button));
+    query('.staff-view-sector').hidden = currentView !== 'sector';
+    if (currentView === 'sector' && !rows.some(({ sector }) => sector === sectorPicker.value) && rows[0]) sectorPicker.value = rows[0].sector;
+    draw();
+  };
+  sectorPicker.onchange = draw;
   query('[name=day]').onchange = ({ target }) => { groups.dataset.mobileDay = target.value; };
 
   function draw() {
-    date.value = week;
+    date.value = reference;
     query('.staff-week').textContent = `De ${dayLabel(week)} a ${dayLabel(addDays(week, 6))}`;
     groups.innerHTML = rows.length
-      ? scheduleGroups(rows, week, state.draft.rules)
-      : '<p class="card">Cadastre um funcionário ativo em Cadastros → Funcionários para começar.</p>';
-    query('.staff-alerts > div').innerHTML = rows.length ? scheduleAlerts(state.draft, week) : '';
-    saveButton.hidden = !rows.length;
+      ? scheduleGroups(rows, week, state.draft.rules, currentSector())
+      : '<p class="card">Nenhum funcionário nesta escala. Use Gerenciar equipe da semana ou Cadastros → Funcionários.</p>';
+    query('.staff-alerts > div').innerHTML = rows.length || state.draft.alerts?.length
+      ? scheduleAlerts(state.draft, week, currentSector()) : '';
+    saveButton.hidden = !rows.length && !dirty;
+    if (roster.isOpen()) roster.draw();
   }
   function apply(result) {
     state = result;
     rows = result.draft.assignments.map((row) => ({ ...row, days: normalizeDays(row) }));
     dirty = false;
+    roster.reset();
     status.textContent = !result.record && rows.length
       ? 'Sugestão automática • ainda não salva. Confira e ajuste antes de usar.'
       : '';
@@ -65,12 +117,13 @@ export async function render(root) {
   function setBusy(value) {
     busy = value;
     date.disabled = saveButton.disabled = value;
-    groups.inert = value;
+    groups.inert = query('.staff-roster').inert = value;
   }
   date.onchange = async () => {
-    const next = date.value && monday(date.value);
-    if (!next || next === week || (dirty && !window.confirm('Mudar a semana sem salvar os ajustes?'))) {
-      date.value = week;
+    const chosen = date.value, next = chosen && monday(chosen);
+    if (next === week) { reference = chosen; return; }
+    if (!next || (dirty && !window.confirm('Mudar a semana sem salvar os ajustes?'))) {
+      date.value = reference;
       return;
     }
     ++version;
@@ -79,9 +132,10 @@ export async function render(root) {
       const result = await loadWeek(next);
       if (!root.isConnected) return;
       week = next;
+      reference = chosen;
       apply(result);
     } catch (error) {
-      date.value = week;
+      date.value = reference;
       status.textContent = error.message;
     } finally { setBusy(false); }
   };
@@ -129,7 +183,7 @@ export async function render(root) {
     status.textContent = 'Ajustes não salvos. Salve para recalcular a conferência de horários.';
   };
   saveButton.onclick = async () => {
-    if (busy || !rows.length) return;
+    if (busy || (!rows.length && !dirty)) return;
     ++version;
     setBusy(true);
     try {
@@ -146,10 +200,10 @@ export async function render(root) {
   };
   apply(state);
   watchSchedule(root, async () => {
-    if (busy || form.closest('dialog')?.open) return;
+    if (busy || roster.isOpen() || form.closest('dialog')?.open) return;
     const current = version;
     const result = await loadWeek(week);
-    if (!root.isConnected || current !== version || busy || form.closest('dialog')?.open) return;
+    if (!root.isConnected || current !== version || busy || roster.isOpen() || form.closest('dialog')?.open) return;
     if (!dirty) apply(result);
     else if (result.record?._version !== state.record?._version || result.draft.rules?._version !== state.draft.rules?._version) {
       status.textContent = 'A escala mudou em outra sessão. Seus ajustes não foram apagados; recarregue antes de salvar.';

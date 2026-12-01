@@ -1,3 +1,5 @@
+import { getDataContext } from "../../../shared/data/api.js";
+import { mountRuleEditor } from "../../escala/settings.js";
 import { resourceError } from "../../cadastros/remote.js";
 import { watchSetting } from "../realtime.js";
 import { loadCompanySettings } from "../queries.js";
@@ -13,9 +15,11 @@ export async function render(root) {
     return;
   }
   const c = settings.company;
+  const admin = ["owner", "admin"].includes(getDataContext()?.company?.role);
   root.innerHTML = frame(
     "empresa",
-    `<div class="settings-columns"><form class="card settings-form"><h2>Identidade da empresa</h2><div class="settings-fields">${field("Nome de exibição", "name", c.name)}${field("Razão social", "legalName", c.legalName)}${field("CNPJ", "document", c.document)}${field("E-mail", "email", c.email, "email", "contato@example.com")}${field("Telefone", "phone", c.phone, "tel")}${field("Endereço", "address", c.address)}</div><div class="settings-actions">${saveButton}</div></form><section class="card settings-preview"><h2>Prévia da identidade</h2><div class="company-preview"></div><p class="preview-caption">Os dados preenchidos aparecem na prévia.</p></section></div>`,
+    `<div class="settings-columns"><form class="card settings-form"><h2>Identidade da empresa</h2><div class="settings-fields">${field("Nome de exibição", "name", c.name)}${field("Razão social", "legalName", c.legalName)}${field("CNPJ", "document", c.document)}${field("E-mail", "email", c.email, "email", "contato@example.com")}${field("Telefone", "phone", c.phone, "tel")}${field("Endereço", "address", c.address)}</div><div class="settings-actions">${saveButton}</div></form><section class="card settings-preview"><h2>Prévia da identidade</h2><div class="company-preview"></div><p class="preview-caption">Os dados preenchidos aparecem na prévia.</p></section></div>
+      ${admin ? '<div class="company-schedule-settings" aria-label="Regras de escala da empresa"></div>' : ''}`,
   );
   const preview = () => {
     const c = settings.company;
@@ -43,6 +47,11 @@ export async function render(root) {
     }
   };
   preview();
+  if (admin) {
+    const section = root.querySelector(".company-schedule-settings");
+    try { await mountRuleEditor(section, { companyOnly: true }); }
+    catch (error) { if (section.isConnected) resourceError(section, error); }
+  }
   watchSetting(root, "company_settings", () => {
     feedback(
       root,

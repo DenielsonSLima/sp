@@ -35,7 +35,8 @@ try {
     'migrations/20261102040438_metadata_and_realtime_mutation.sql',
     'migrations/20261104012757_price_table_promotions.sql',
     'migrations/20261201193000_staff_schedules.sql',
-    'migrations/20261201195500_staff_sector_rules.sql']) {
+    'migrations/20261201195500_staff_sector_rules.sql',
+    'migrations/20261201200000_staff_roster_preview.sql']) {
     await db.exec(readFileSync(new URL('../' + path, import.meta.url), 'utf8'));
   }
   await db.query('insert into auth.users values($1,$4),($2,$5),($3,$6)', [owner, other, member, 'owner@ex.test', 'other@ex.test', 'member@ex.test']);
@@ -92,7 +93,19 @@ try {
   await assert.rejects(() => save('staff_schedules',{id:week,assignments:broken},saved._version),/horário de funcionamento/);
   settings = await save('staff_settings',{id:'main',common:{...base,weeklyMinutes:2460},sectors:{}},settings._version);
   assert.equal(settings._version,2);
-  const updated = await save('staff_schedules',{id:week,assignments},saved._version);
+  const candidate = await save('employees',{name:'Ricardo',sector:'Caixa'});
+  const rosterPreview = await calculate('staff_schedule_preview',{week});
+  const suggested = rosterPreview.assignments.find(row => row.employeeId === candidate.id);
+  assert.equal(suggested.expectedMinutes,2520,'Saved week uses the frozen policy for new people.');
+  assert.ok(suggested.days[0] && suggested.days[5]);
+  const changedRoster = [...assignments.filter(row=>row.employeeId!==ana.id),{employeeId:candidate.id,days:suggested.days}];
+  const updated = await save('staff_schedules',{id:week,assignments:changedRoster},saved._version);
+  assert.ok(updated.assignments.some(row=>row.employeeId===candidate.id));
+  assert.ok(!updated.assignments.some(row=>row.employeeId===ana.id));
+  assert.ok((await list('employees')).find(row=>row.id===ana.id).active);
+  const empty = await save('staff_schedules',{id:week,assignments:[]},updated._version);
+  assert.equal(empty.assignments.length,0);
+  assert.ok(empty.alerts.some(row=>row.sector==='Caixa' && row.day===0 && row.from===420 && row.to===1140));
   assert.equal(updated.rules.common.weeklyMinutes,2520,'Earlier week retains its rules.');
   assert.equal((await calculate('staff_schedule_preview',{week:'2026-12-14'})).rules.common.weeklyMinutes,2460);
   await db.exec('reset role');

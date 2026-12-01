@@ -98,6 +98,12 @@ export async function render(root) {
     }
   };
   draw();
+  const editId = new URLSearchParams(location.hash.split('?')[1] ?? '').get('editar');
+  if (editId) {
+    const record = employees.find((item) => item.id === editId);
+    if (record) await show(record);
+    else status.textContent = 'Funcionário não encontrado no cadastro.';
+  }
   watchEmployees(root, async () => {
     const next = await loadEmployees();
     if (!root.isConnected) return;

@@ -47,3 +47,21 @@
 .staff-settings label:has(> select) { display: grid; gap: .4rem; max-width: 24rem; }
 .staff-settings form { margin-top: 1rem; }
 @media (max-width: 640px) { .staff-shift { min-width: 0; } }
+.company-schedule-settings { margin-top: 1.25rem; }
+.staff-controls { display: flex; align-items: end; flex-wrap: wrap; gap: .75rem 1rem; margin-top: 1rem; }
+.staff-controls .module-tabs { margin: 0; }
+.staff-view-sector, .staff-export label, .staff-roster-controls label { display: grid; gap: .35rem; }
+.staff-view-sector[hidden] { display: none; }
+.staff-export, .staff-roster-controls { display: flex; align-items: end; flex-wrap: wrap; gap: .5rem; }
+.staff-export { margin-inline-start: auto; }
+.staff-roster { margin: .7rem 0 1rem; }
+.staff-roster summary { cursor: pointer; font-weight: 700; }
+.staff-members { display: grid; gap: .5rem; }
+.staff-member { display: grid; grid-template-columns: minmax(0,1fr) 8rem auto; align-items: center; gap: .6rem; padding: .55rem 0; border-bottom: 1px solid var(--line); }
+.staff-member > span { display: flex; gap: .4rem; flex-wrap: wrap; }
+.staff-member strong { overflow-wrap: anywhere; }
+@media (max-width: 640px) {
+  .staff-export { margin-inline-start: 0; }
+  .staff-member { grid-template-columns: minmax(0,1fr) auto; }
+  .staff-member > span { grid-column: 1 / -1; }
+}

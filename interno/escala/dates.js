@@ -8,7 +8,9 @@ export function addDays(value, days) {
   return date.toISOString().slice(0, 10);
 }
 
-export function monday(value = localDate.format(new Date())) {
+export const today = () => localDate.format(new Date());
+
+export function monday(value = today()) {
   return addDays(value, -(asDate(value).getUTCDay() + 6) % 7);
 }
 

@@ -45,8 +45,10 @@ export const resolveRoute = (hash) => {
   return Object.hasOwn(modules, route) ? route : 'inicio';
 };
 
-export const resolveCadastro = (hash) =>
-  Object.hasOwn(modules.cadastros.children, hash.split('/')[1]) ? hash.split('/')[1] : 'produtos';
+export const resolveCadastro = (hash) => {
+  const child = hash.split(/[/?]/)[1];
+  return Object.hasOwn(modules.cadastros.children, child) ? child : 'produtos';
+};
 
 export const isCadastroAllowed = (slug, allowed) => {
   const child = modules.cadastros.children[slug];
