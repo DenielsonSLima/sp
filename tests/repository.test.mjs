@@ -3,9 +3,17 @@ import test from 'node:test';import assert from 'node:assert/strict';import {cre
 test('isolated fictitious data and immutable reads',async()=>{const repo=createDemoRepository();const rows=await repo.listProducts();assert.equal(rows.length,3);rows[0].name='changed';assert.notEqual((await repo.listProducts())[0].name,'changed');assert.equal((await createDemoRepository().summary()).products,3);});
 test('create and validate local example',async()=>{const repo=createDemoRepository();await assert.rejects(()=>repo.createProduct({name:'   '}));const row=await repo.createProduct({name:' Teste ',unit:'KG'});assert.equal(row.name,'Teste');assert.equal(row.unit,'KG');assert.equal((await repo.summary()).products,4);});
 test('HTML escaped before rendering user input',()=>{assert.equal(escapeHtml('<script>"&'), '&lt;script&gt;&quot;&amp;');});
-import {modules,resolveRoute,isModuleAllowed,navigationSections} from '../interno/modules.js';
+import {modules,resolveRoute,isModuleAllowed,isRoleAllowed,navigationSections} from '../interno/modules.js';
 import {readFlyerSection,flyerTabsMarkup} from '../interno/encartes/navigation.js';
-test('all module routes load and have render functions',async()=>{assert.deepEqual(Object.keys(modules),['inicio','cadastros','devolucoes','cotacao','hortifruti','acougue','galeria','encartes','promocoes','tabela-precos','calendario','configuracoes']);for(const [route,module] of Object.entries(modules)){assert.equal(resolveRoute('#'+route),route);assert.equal(typeof(await module.load()).render,'function');}});
+test('all module routes load and have render functions',async()=>{assert.deepEqual(Object.keys(modules),['inicio','cadastros','devolucoes','cotacao','hortifruti','acougue','galeria','encartes','promocoes','tabela-precos','calendario','escala','configuracoes']);for(const [route,module] of Object.entries(modules)){assert.equal(resolveRoute('#'+route),route);assert.equal(typeof(await module.load()).render,'function');}});
+test('staff routes require the company owner or an administrator',()=>{
+  for(const role of ['owner','admin','member',undefined]){
+    const allowed=role==='owner'||role==='admin';
+    assert.equal(isModuleAllowed('escala',['configuracoes'],role),allowed);
+    assert.equal(isRoleAllowed(modules.cadastros.children.funcionarios,role),allowed);
+    assert.equal(isRoleAllowed(modules.cadastros.children['modelos-escala'],role),allowed);
+  }
+});
 test('unknown and inherited-property routes fall back safely',()=>{for(const hash of ['','#unknown','#toString','#__proto__','#constructor'])assert.equal(resolveRoute(hash),'inicio');});
 test('gallery inherits flyer permission and loses access when that permission is revoked',()=>{
   for(const route of ['galeria','encartes']){

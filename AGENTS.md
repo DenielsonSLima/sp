@@ -2,7 +2,7 @@
 
 ## Contrato do projeto
 
-- Projeto Supabase autorizado: `enhoierfwuwtzulznjxa`. Não operar projetos de outros sistemas.
+- Projeto Supabase autorizado: `dicmhjggssoahisacmyo`. Não operar projetos de outros sistemas.
 - Frontend em JavaScript modular; manter interface e organização por domínio.
 - Arquivos da aplicação em `interno/`, `shared/` e `login/` têm no máximo 500 linhas. Separar responsabilidades em arquivos legíveis, sem compactar código para contornar o limite.
 - Cada domínio mantém seus serviços, queries e assinaturas Realtime; hooks coordenam o ciclo de vida e views apresentam os dados. Infraestrutura comum permanece em `shared/data/`, com um único QueryClient. Consultar `docs/ESTRUTURA.md`.

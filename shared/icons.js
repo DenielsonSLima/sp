@@ -1,6 +1,7 @@
 const paths = {
   'tabela-precos': 'M3 5h18v14H3zM3 10h18M9 5v14M15 5v14',
   calendario: 'M4 5h16v16H4zM4 10h16M8 3v4M16 3v4M8 14h1M12 14h1M16 14h1M8 18h1M12 18h1',
+  escala: 'M4 5h16v16H4zM4 10h16M8 3v4M16 3v4M8 15l2 2 5-5',
   devolucoes: 'M4 8h10a6 6 0 0 1 0 12H8M8 4 4 8l4 4',
   acougue: 'M15 3c-4 2-6 6-6 10l4 3 7-10c1-2-2-4-5-3ZM9 13l-6 6 2 2 8-5',
   empresa: 'M3 21h18M5 21V4h14v17M8 8h2M14 8h2M8 12h2M14 12h2M10 21v-5h4v5',

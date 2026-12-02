@@ -4,8 +4,9 @@ import {createDesign,createProductElement,validateDesign} from '../interno/encar
 import {templates} from '../interno/encartes/templates.js';
 import {prepareTemplateDesign,templateDesign,renderTemplateGallery} from '../interno/encartes/template-gallery.js';
 import {materializeProductPhoto} from '../interno/cadastros/produtos/photo.js';
+import {supabaseConfig} from '../shared/data/config.js';
 const photo='data:image/png;base64,aGVsbG8=';
-const signed='https://enhoierfwuwtzulznjxa.supabase.co/storage/v1/object/sign/product-photos/company/products/product/front.png?token=approved';
+const signed=`${new URL(supabaseConfig.url).origin}/storage/v1/object/sign/product-photos/company/products/product/front.png?token=approved`;
 function installTemplate(t,{count=2,category='Mercearia'}={}){
  const prior=[...templates],design=createDesign();
  for(let index=0;index<count;index++){const product=createProductElement({},design);product.placeholder=true;design.elements.push(product);}

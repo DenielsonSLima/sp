@@ -9,6 +9,7 @@ import { createProductMedia } from './media/products.js';
 import { createSnapshotMedia } from './media/snapshots.js';
 import { createProductQueries } from './queries/products.js';
 import { createRecordQueries } from './queries/records.js';
+import { createStaffQueries } from './queries/staff.js';
 import { createBrandPreviewQueries } from './queries/brand-previews.js';
 import { isTransientAccessError } from './access-errors.js';
 import { runRpcRequest } from './request-deadline.js';
@@ -47,6 +48,7 @@ export function createDataApi({
     sp_flyer_save_delta: 'flyers',
     sp_flyer_save: 'flyers', sp_product_gallery: 'products', sp_product_thumbnail_save: 'products',
     sp_brand_asset_metadata_update: 'brand_assets',
+    sp_staff_save: 'staff', sp_staff_week_save: 'staff', sp_staff_absence_save: 'staff',
   };
   async function rpc(name, params = {}, { signal } = {}) {
     let request = supabase().rpc(name, params);
@@ -85,6 +87,7 @@ export function createDataApi({
     getGeneration: () => generation,
   };
   const getBrandAssetPreview = createBrandPreviewQueries(dependencies);
+  const staffing = createStaffQueries(dependencies);
   const { listResourcePage, listCampaignCalendar, updateBrandAssetMetadata } = createPageQueries(dependencies);
   const media = createProductMedia(dependencies);
   const {
@@ -278,6 +281,7 @@ export function createDataApi({
     deleteRecord,
     calculate,
     command,
+    ...staffing,
     uploadProductPhoto,
     saveProductGallery,
     subscribeResource,
@@ -309,6 +313,12 @@ export const {
   deleteRecord,
   calculate,
   command,
+  listStaff,
+  saveStaffRecord,
+  getStaffWeek,
+  saveStaffWeek,
+  listStaffAbsences,
+  saveStaffAbsence,
   uploadProductPhoto,
   saveProductGallery,
   subscribeResource,

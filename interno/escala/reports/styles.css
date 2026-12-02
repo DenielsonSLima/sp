@@ -1,0 +1,96 @@
+.schedule-report-dialog {
+  width: min(440px, calc(100% - 28px));
+  max-height: calc(100% - 28px);
+  overflow: auto;
+  padding: 22px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  color: var(--ink);
+  box-shadow: 0 20px 60px #171e2a35;
+}
+
+.schedule-report-dialog::backdrop { background: #20232a68; }
+.schedule-report-dialog [hidden] { display: none; }
+.schedule-report-form { display: grid; gap: 14px; }
+.schedule-report-form h2 { margin: 0; font-size: 21px; }
+.schedule-report-form header p { margin: 6px 0 0; font-size: 13px; color: #50555e; }
+
+.schedule-report-form fieldset {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+
+.schedule-report-form legend {
+  margin-bottom: 7px;
+  padding: 0;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.schedule-report-kinds {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.schedule-report-kinds label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 7px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.schedule-report-kinds label:has(:checked) { background: #fff4f4; border-color: #ebb8bd; }
+.schedule-report-kinds input { margin: 0; accent-color: var(--red); }
+
+.schedule-report-form fieldset > label {
+  display: grid;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.schedule-report-form fieldset > label[hidden] { display: none; }
+.schedule-report-form fieldset > label > :is(input, select) {
+  width: 100%;
+  min-width: 0;
+  padding: 8px;
+  min-height: 40px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: white;
+}
+
+.schedule-report-form fieldset > label > select[hidden] { display: none; }
+.schedule-report-range,
+.schedule-report-status { margin: 0; color: #50555e; font-size: 13px; line-height: 1.4; }
+.schedule-report-status:empty { display: none; }
+.schedule-report-range { font-variant-numeric: tabular-nums; }
+
+.schedule-report-form footer,
+.schedule-report-output {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.schedule-report-form footer { justify-content: flex-end; }
+.schedule-report-output:not([hidden]) {
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+@media (max-width: 390px) {
+  .schedule-report-dialog { padding: 16px; }
+  .schedule-report-kinds label { font-size: 12px; }
+  .schedule-report-output .button { flex: 1 1 auto; }
+}

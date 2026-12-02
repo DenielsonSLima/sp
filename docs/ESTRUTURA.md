@@ -26,6 +26,9 @@
 | `cadastros/produtos/` | Catálogo, fotos e adaptador RPC de produtos. |
 | `cadastros/categorias/` | Cadastro de categorias de produtos no banco. |
 | `cadastros/unidades/` | Unidades de medida. |
+| `cadastros/funcionarios/` | Cadastro de funcionários, setor, admissão, CPF opcional e disponibilidade de domingo. |
+| `cadastros/modelos-escala/` | Modelos de jornada e horário de funcionamento, dias sem folga e regras de cobertura por setor. |
+| `escala/` | Rascunho semanal, edição de turnos, afastamentos, trocas e exportação de escalas salvas. |
 | `cadastros/acougue/` | Modelos e configurações de cortes. |
 | `cadastros/modelos-cartaz/` | Editor e modelos de cartaz. |
 | `cadastros/biblioteca-marca/` | Categorias, imagens e biblioteca da marca. |

@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createDataApi, PRODUCT_MEDIA_CACHE_MS } from '../shared/data/api.js';
+import { supabaseConfig } from '../shared/data/config.js';
 
+const origin = new URL(supabaseConfig.url).origin;
 const company = 'a';
 const metadata = (version = 1) => [{ id: 'p', _version: version, hasPhotos: true }];
 function fixture() {
@@ -21,7 +23,7 @@ function fixture() {
     storage: { from: () => ({ createSignedUrls: async (paths) => {
       signs.push(paths);
       return { data: paths.map((path) => ({ path,
-        signedUrl: `https://enhoierfwuwtzulznjxa.supabase.co/storage/v1/object/sign/product-photos/${path}?token=${signs.length}`,
+        signedUrl: `${origin}/storage/v1/object/sign/product-photos/${path}?token=${signs.length}`,
       })), error: null };
     } }) },
   };

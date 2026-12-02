@@ -1,6 +1,6 @@
 # Banco de dados — Supermercado do Povo
 
-Projeto autorizado: `enhoierfwuwtzulznjxa`. O cliente usa a URL pública e uma chave publishable; nenhuma chave administrativa ou senha PostgreSQL pertence ao navegador.
+Projeto autorizado: `dicmhjggssoahisacmyo`. O cliente usa a URL pública e uma chave publishable. Credenciais administrativas ficam fora do navegador da aplicação.
 
 ## Organização
 
@@ -35,6 +35,16 @@ Aplicado e conferido no projeto autorizado em 03/11/2026: agrupamento de Tabela 
 | `sp_calculate` | empresa, `p_kind`, `p_input` | Prévia calculada pelo PostgreSQL. |
 
 O frontend envia valores digitados, identificadores e ações. Totais monetários, classificação das propostas, custos por pesagem, acertos e rateios do açougue são calculados em SQL. Os valores são armazenados como centavos, micros de unidade/peso ou gramas conforme o domínio. As divisões usam `numeric` e arredondamento no banco.
+
+### Funcionários e escala
+
+Proprietários e administradores ativos acessam o domínio pelas RPCs `sp_staff_list`, `sp_staff_save`, `sp_staff_week`, `sp_staff_week_save`, `sp_staff_absences` e `sp_staff_absence_save`. As tabelas têm RLS e o acesso passa pelas RPCs. O CPF opcional pertence ao cadastro. As escalas e os relatórios trazem apenas os dados necessários à alocação dos turnos.
+
+A empresa pode manter vários modelos de escala e ativar um por vez. Cada modelo combina jornada, escala 5×2 ou 6×1, funcionamento e dias sem folga. A semana aberta pela primeira vez usa o modelo ativo, os colaboradores e as regras de domingo vigentes. Setores que precisam de atendimento durante todo o expediente podem sinalizar lacunas entre os horários de entrada e saída. O banco valida as versões do modelo e do rascunho na primeira gravação. Semanas já salvas preservam seu modelo e equipe, inclusive após uma mudança de jornada. Uma troca fica no rascunho e só é confirmada ao salvar a semana.
+
+Férias, atestados e outros afastamentos são registrados por período. O banco marca os dias como indisponíveis nos rascunhos. Se o afastamento for registrado depois de salvar uma semana, a escala destaca o conflito para o gestor ajustar. O cadastro guarda o tipo e as datas do afastamento. Os relatórios incluem somente escalas salvas e podem ser filtrados por setor e por semana, quinze dias ou mês.
+
+Em 02/12/2026, o novo projeto confirmou as 30 migrations e 99 produtos do catálogo versionado. A restauração da migration inicial do catálogo validou o SHA-256 do SQL original no histórico. A verificação autenticada confirmou o vínculo de proprietário, três fotos legadas e a assinatura Realtime. A escala foi conferida no banco com férias, atestado, troca de turnos, 42 horas em 5×2 e ativação do modelo de 40 horas. A transação de teste foi revertida.
 
 Cálculos disponíveis: `hortifruti_line`, `butcher`, `supplier_return_line`, `supplier_return_preview`, `quote`, `home_summary`, `poster_template_draft`. A criação de um modelo de cartaz pode solicitar seu rascunho visual ao banco, inclusive quando a empresa não possui modelos salvos; isso não grava um cadastro automaticamente. O resumo diário considera o fuso `America/Maceio`.
 

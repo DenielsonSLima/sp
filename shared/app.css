@@ -18,6 +18,8 @@
 @import '../interno/cadastros/acougue/styles.css';
 @import '../interno/cadastros/modelos-cartaz/styles.css';
 @import '../interno/cadastros/biblioteca-marca/styles.css';
+@import '../interno/cadastros/funcionarios/styles.css';
+@import '../interno/cadastros/modelos-escala/styles.css';
 @import '../interno/inicio/styles.css';
 @import '../interno/cotacao/styles.css';
 @import '../interno/hortifruti/styles.css';
@@ -25,6 +27,9 @@
 @import '../interno/acougue/entry.css';
 @import '../interno/devolucoes-fornecedores/styles.css';
 @import '../interno/calendario/styles.css';
+@import '../interno/escala/styles.css';
+@import '../interno/escala/adjustments/styles.css';
+@import '../interno/escala/reports/styles.css';
 @import '../interno/promocoes/styles.css';
 @import '../interno/tabela-precos/styles.css';
 @import '../interno/encartes/styles.css';

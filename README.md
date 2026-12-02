@@ -1,6 +1,6 @@
 # Supermercado do Povo
 
-Sistema de gestão em português com frontend HTML/CSS/JavaScript modular, Supabase Auth e PostgreSQL. A fonte de dados da aplicação é o projeto Supabase `enhoierfwuwtzulznjxa`.
+Sistema de gestão em português com frontend HTML/CSS/JavaScript modular, Supabase Auth e PostgreSQL. A fonte de dados da aplicação é o projeto Supabase `dicmhjggssoahisacmyo`.
 
 ## Executar localmente
 

@@ -10,6 +10,8 @@ export const modules = {
       acougue: { label: 'Açougue', load: () => import('./cadastros/acougue/index.js') },
       'modelos-cartaz': { label: 'Modelos de cartaz', load: () => import('./cadastros/modelos-cartaz/index.js') },
       'biblioteca-marca': { label: 'Biblioteca', load: () => import('./cadastros/biblioteca-marca/index.js') },
+      funcionarios: { label: 'Funcionários', adminOnly: true, load: () => import('./cadastros/funcionarios/index.js') },
+      'modelos-escala': { label: 'Modelos de escala', adminOnly: true, load: () => import('./cadastros/modelos-escala/index.js') },
     },
     load: () => import('./cadastros/produtos/index.js'),
   },
@@ -22,6 +24,7 @@ export const modules = {
   promocoes: { label: 'Promoções', isNew: true, load: () => import('./promocoes/index.js') },
   'tabela-precos': { label: 'Tab. de Preços', load: () => import('./tabela-precos/index.js') },
   calendario: { label: 'Calendário', load: () => import('./calendario/index.js') },
+  escala: { label: 'Escala', permission: 'configuracoes', adminOnly: true, load: () => import('./escala/index.js') },
   configuracoes: { label: 'Configurações', load: () => import('./configuracoes/index.js') },
 };
 // Sidebar follows the store workflow; module routes remain independent of display order.
@@ -29,11 +32,16 @@ export const navigationSections = [
   { id: 'home', label: null, items: ['inicio', 'cadastros'] },
   { id: 'operation', label: 'Operação', items: ['cotacao', 'hortifruti', 'acougue', 'devolucoes'] },
   { id: 'offers', label: 'Ofertas e divulgação', items: ['calendario', 'promocoes', 'tabela-precos', 'galeria', 'encartes'] },
-  { id: 'administration', label: 'Administração', items: ['configuracoes'] },
+  { id: 'administration', label: 'Administração', items: ['escala', 'configuracoes'] },
 ];
 // The gallery and flyer generator share the existing authorization domain.
-export function isModuleAllowed(slug, allowed) {
+export function isRoleAllowed(module, role) {
+  return !module.adminOnly || role === 'owner' || role === 'admin';
+}
+
+export function isModuleAllowed(slug, allowed, role) {
   if (!Object.hasOwn(modules, slug)) return false;
+  if (!isRoleAllowed(modules[slug], role)) return false;
   if (allowed == null) return true;
   return Array.isArray(allowed) && allowed.includes(modules[slug].permission || slug);
 }

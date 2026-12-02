@@ -24,7 +24,7 @@ export const resources = Object.freeze([
   'flyer_templates',
   'flyer_assets',
 ]);
-export const resourceSet = new Set(resources);
+export const resourceSet = new Set([...resources, 'staff']);
 export const snapshotResources = new Set([
   'quotes',
   'hortifruti_receipts',

@@ -3,9 +3,10 @@ import assert from 'node:assert/strict';
 import {replaceDesignProduct} from '../interno/encartes/product-replacement.js';
 import {materializeProductPhoto} from '../interno/cadastros/produtos/photo.js';
 import {createDesign,createProductElement,validateDesign} from '../interno/encartes/model.js';
+import {supabaseConfig} from '../shared/data/config.js';
 
 const png='iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLbtAAAAABJRU5ErkJggg==';
-const source='https://enhoierfwuwtzulznjxa.supabase.co/storage/v1/object/sign/product-photos/company/products/product/front.png?token=temporary';
+const source=`${new URL(supabaseConfig.url).origin}/storage/v1/object/sign/product-photos/company/products/product/front.png?token=temporary`;
 function fixture(){
  const design=createDesign(),item=createProductElement({name:'Anterior',unit:'UN'},design);
  design.elements.push(item,{id:'linked-name',type:'text',x:0,y:0,width:200,height:40,text:'Anterior',linkedProductId:item.id,linkedField:'name'});

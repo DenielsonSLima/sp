@@ -2,7 +2,7 @@ import { confirmLogout } from '../shared/components/logout-confirmation/index.js
 import { logo, escapeHtml } from '../shared/ui.js';
 import { getDataContext, subscribeConnection } from '../shared/data/api.js';
 import { icon } from '../shared/icons.js';
-import { modules, navigationSections, resolveRoute, resolveCadastro, isModuleAllowed } from './modules.js';
+import { modules, navigationSections, resolveRoute, resolveCadastro, isModuleAllowed, isRoleAllowed } from './modules.js';
 import { createRouteNavigation } from './route-navigation.js';
 const routeNavigation = createRouteNavigation();
 let cadastrosOpen = false;
@@ -35,12 +35,13 @@ function updateNavigation(root, key, child, label) {
   const children = root.querySelector('#cadastros-subnav');
   if (children) children.hidden = !cadastrosOpen;
 }
-const renderNavigationItem = (slug, key, child) => {
+const renderNavigationItem = (slug, key, child, role) => {
   const m = modules[slug];
   return m.children
     ? `<div class="nav-group"><button aria-label="${m.label}" title="${m.label}" class="nav-item nav-group-toggle ${key === slug ? 'active' : ''}" aria-expanded="${cadastrosOpen}" aria-controls="cadastros-subnav">${icon(slug)}<span>${m.label}</span><span class="nav-chevron" aria-hidden="true">⌄</span></button><div id="cadastros-subnav" class="nav-children" ${cadastrosOpen ? '' : 'hidden'}>${Object.entries(
         m.children,
       )
+        .filter(([, module]) => isRoleAllowed(module, role))
         .map(
           ([sub, c]) =>
             `<a href="#cadastros/${sub}" class="nav-child ${key === slug && child === sub ? 'active' : ''}" ${key === slug && child === sub ? 'aria-current="page"' : ''}>${c.label}</a>`,
@@ -48,13 +49,12 @@ const renderNavigationItem = (slug, key, child) => {
         .join('')}</div></div>`
     : `<a href="#${slug}" aria-label="${m.label}" title="${m.label}" class="nav-item ${key === slug ? 'active' : ''}" ${key === slug ? 'aria-current="page"' : ''}>${icon(slug)}<span>${m.label}</span></a>`;
 };
-const renderNavigation = (key, child) =>
+const renderNavigation = (key, child, company) =>
   navigationSections
     .map((section) => {
-      const allowed = getDataContext()?.company?.modules;
       const links = section.items
-        .filter((slug) => isModuleAllowed(slug, allowed))
-        .map((slug) => renderNavigationItem(slug, key, child))
+        .filter((slug) => isModuleAllowed(slug, company?.modules, company?.role))
+        .map((slug) => renderNavigationItem(slug, key, child, company?.role))
         .join('');
       if (!links) return '';
       return section.label
@@ -68,7 +68,9 @@ export async function renderShell(root, onExit) {
   if (key === 'cadastros') cadastrosOpen = true;
   const activeModule = key === 'cadastros' ? modules.cadastros.children[child] : modules[key];
   const context = getDataContext();
-  const route = { href: location.hash, activeModule, allowed: isModuleAllowed(key, context?.company?.modules) };
+  const company = context?.company;
+  const allowed = isModuleAllowed(key, company?.modules, company?.role) && isRoleAllowed(activeModule, company?.role);
+  const route = { href: location.hash, activeModule, allowed };
   const identity = JSON.stringify([context?.companyId, context?.user?.id, context?.company, context?.user?.email]);
   if (mountedShell?.root === root && mountedShell.identity === identity && root.querySelector('.workspace')) {
     mountedShell.closeDrawer();
@@ -80,7 +82,7 @@ export async function renderShell(root, onExit) {
   controller?.abort();
   controller = new AbortController();
   document.body.style.overflow = '';
-  root.innerHTML = `<div class="workspace${sidebarCollapsed ? ' sidebar-collapsed' : ''}"><button class="nav-backdrop" type="button" tabindex="-1" aria-label="Fechar menu" hidden></button><aside id="workspace-sidebar" class="sidebar"><button class="drawer-close" type="button" aria-label="Fechar menu">×</button>${logo()}<span class="sidebar-monogram" aria-hidden="true">SP</span><div class="nav-caption">SEU SUPERMERCADO</div><nav aria-label="Módulos do sistema">${renderNavigation(key, child)}</nav><div class="sidebar-bottom"><button class="logout" aria-label="Sair" title="Sair">${icon('exit')}<span>Sair</span></button></div></aside><div class="workspace-main"><header class="topbar"><div class="breadcrumb"><button class="sidebar-toggle" type="button" aria-controls="workspace-sidebar">${icon('arrow')}</button><button class="menu-toggle" aria-label="Abrir menu" aria-expanded="false">${icon('menu')}</button><span class="breadcrumb-brand">Gestão da loja</span><b>/</b><strong>${key === 'cadastros' ? 'Cadastros / ' : ''}${activeModule.label}</strong></div><div class="account"><span class="avatar">SP</span><div><strong>${escapeHtml(context?.company?.name || 'Supermercado do Povo')}</strong><span>${escapeHtml(context?.user?.email || 'Equipe autorizada')}</span></div></div></header><button class="skip-link" type="button">Pular para o conteúdo</button><main id="content" tabindex="-1" aria-label="Conteúdo do módulo"><p role="status">Carregando módulo…</p></main><footer class="workspace-footer"><span>Supermercado do Povo</span><span class="sync-status" role="status"></span></footer></div></div>`;
+  root.innerHTML = `<div class="workspace${sidebarCollapsed ? ' sidebar-collapsed' : ''}"><button class="nav-backdrop" type="button" tabindex="-1" aria-label="Fechar menu" hidden></button><aside id="workspace-sidebar" class="sidebar"><button class="drawer-close" type="button" aria-label="Fechar menu">×</button>${logo()}<span class="sidebar-monogram" aria-hidden="true">SP</span><div class="nav-caption">SEU SUPERMERCADO</div><nav aria-label="Módulos do sistema">${renderNavigation(key, child, company)}</nav><div class="sidebar-bottom"><button class="logout" aria-label="Sair" title="Sair">${icon('exit')}<span>Sair</span></button></div></aside><div class="workspace-main"><header class="topbar"><div class="breadcrumb"><button class="sidebar-toggle" type="button" aria-controls="workspace-sidebar">${icon('arrow')}</button><button class="menu-toggle" aria-label="Abrir menu" aria-expanded="false">${icon('menu')}</button><span class="breadcrumb-brand">Gestão da loja</span><b>/</b><strong>${key === 'cadastros' ? 'Cadastros / ' : ''}${activeModule.label}</strong></div><div class="account"><span class="avatar">SP</span><div><strong>${escapeHtml(context?.company?.name || 'Supermercado do Povo')}</strong><span>${escapeHtml(context?.user?.email || 'Equipe autorizada')}</span></div></div></header><button class="skip-link" type="button">Pular para o conteúdo</button><main id="content" tabindex="-1" aria-label="Conteúdo do módulo"><p role="status">Carregando módulo…</p></main><footer class="workspace-footer"><span>Supermercado do Povo</span><span class="sync-status" role="status"></span></footer></div></div>`;
   unsubscribeConnection = subscribeConnection(({ status }) => {
     const indicator = root.querySelector('.sync-status');
     if (indicator)
